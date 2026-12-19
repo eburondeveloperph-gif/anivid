@@ -1,0 +1,67 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --font-sans: var(--font-sans), "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-mono: var(--font-mono), "JetBrains Mono", ui-monospace, monospace;
+}
+
+:root {
+  color-scheme: dark;
+  --studio-bg: #0b0d11;
+  --studio-panel: #12151c;
+  --studio-elevated: #181c25;
+  --studio-border: #232936;
+  --studio-border-strong: #323a4b;
+  --studio-text: #e6e9ef;
+  --studio-muted: #8b95a7;
+  --studio-amber: #f59e0b;
+  --studio-amber-soft: rgba(245, 158, 11, 0.14);
+}
+
+html,
+body {
+  background-color: var(--studio-bg);
+  color: var(--studio-text);
+  overflow-x: hidden;
+}
+
+/* Precision studio scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #2b3242 transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: #2b3242;
+  border-radius: 4px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background-color: #3d465c;
+}
+
+input[type="range"] {
+  accent-color: #f59e0b;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

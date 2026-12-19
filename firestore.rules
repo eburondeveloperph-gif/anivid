@@ -1,0 +1,133 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Hardened Global Primitives ----
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidOptionalDriveId(data) {
+      return !('driveFileId' in data) ||
+        (data.driveFileId is string && data.driveFileId.size() <= 128 && data.driveFileId.matches('^[a-zA-Z0-9_\\-]+$'));
+    }
+
+    // ---- Validation Blueprints (match firebase-blueprint.json) ----
+    function isValidEpisode(data) {
+      return data.keys().hasAll(['ownerId', 'title', 'format', 'fps', 'yaml', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'format', 'fps', 'yaml', 'driveFileId', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.format is string && data.format in ['short', 'reel', 'long']
+        && data.fps is number && data.fps in [30, 60]
+        && data.yaml is string && data.yaml.size() >= 1 && data.yaml.size() <= 65536
+        && isValidOptionalDriveId(data)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTaskIdList(items) {
+      return items is list
+        && items.size() <= 100
+        && (items.size() == 0 || (items[0] is string && items[0].size() <= 64));
+    }
+
+    function isValidRoadmapState(data) {
+      return data.keys().hasAll(['ownerId', 'completedTaskIds', 'voiceServer', 'stickmanSource', 'githubOrg', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'completedTaskIds', 'voiceServer', 'stickmanSource', 'githubOrg', 'updatedAt'])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerId == request.auth.uid
+        && isValidTaskIdList(data.completedTaskIds)
+        && data.voiceServer is string && data.voiceServer in ['Voicebox', 'ZONOS', 'FinalVoice']
+        && data.stickmanSource is string && data.stickmanSource.size() <= 120
+        && data.githubOrg is string && data.githubOrg.size() <= 120
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivateProfile(data) {
+      return data.keys().hasAll(['ownerId', 'email', 'displayName', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'email', 'displayName', 'updatedAt'])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerId == request.auth.uid
+        && data.email is string && data.email.size() <= 254
+        && data.displayName is string && data.displayName.size() <= 120
+        && data.updatedAt is timestamp;
+    }
+
+    // ---- Episodes Collection ----
+    match /episodes/{episodeId} {
+      allow get: if isSignedIn() && isValidId(episodeId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerified()
+        && isValidId(episodeId)
+        && isValidEpisode(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(episodeId)
+        && isValidEpisode(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'format', 'fps', 'yaml', 'driveFileId', 'updatedAt']);
+      allow delete: if isVerified() && isValidId(episodeId) && existing().ownerId == request.auth.uid;
+    }
+
+    // ---- Roadmap Sync Collection ----
+    match /roadmapStates/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && userId == request.auth.uid;
+      allow create: if isVerified()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidRoadmapState(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidRoadmapState(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['completedTaskIds', 'voiceServer', 'stickmanSource', 'githubOrg', 'updatedAt']);
+      allow delete: if isVerified() && isValidId(userId) && userId == request.auth.uid;
+    }
+
+    // ---- PII-Isolated Private Profile ----
+    match /users/{userId}/private/profile {
+      allow get: if isSignedIn() && isValidId(userId) && userId == request.auth.uid;
+      allow create: if isVerified()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidUserPrivateProfile(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidUserPrivateProfile(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'updatedAt']);
+    }
+  }
+}

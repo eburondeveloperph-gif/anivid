@@ -1,0 +1,120 @@
+{
+  "entities": {
+    "Episode": {
+      "title": "Episode",
+      "description": "Cloud-saved Motion Canvas Movie Studio episode script owned by an authenticated user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "format": {
+          "type": "string",
+          "enum": ["short", "reel", "long"]
+        },
+        "fps": {
+          "type": "number",
+          "enum": [30, 60]
+        },
+        "yaml": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 65536
+        },
+        "driveFileId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "title", "format", "fps", "yaml", "createdAt", "updatedAt"]
+    },
+    "RoadmapState": {
+      "title": "RoadmapState",
+      "description": "Synced Phase 0-7 fork checklist completion and architecture decisions for one user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "completedTaskIds": {
+          "type": "array",
+          "description": "Bounded list (max 100) of completed roadmap task IDs."
+        },
+        "voiceServer": {
+          "type": "string",
+          "enum": ["Voicebox", "ZONOS", "FinalVoice"]
+        },
+        "stickmanSource": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "githubOrg": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "completedTaskIds", "voiceServer", "stickmanSource", "githubOrg", "updatedAt"]
+    },
+    "UserPrivateProfile": {
+      "title": "UserPrivateProfile",
+      "description": "PII-isolated private profile document accessible strictly by the document owner.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "email", "displayName", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/episodes/{episodeId}": {
+      "schema": { "$ref": "#/entities/Episode" },
+      "description": "Per-user saved Motion Canvas episode YAML scripts."
+    },
+    "/roadmapStates/{userId}": {
+      "schema": { "$ref": "#/entities/RoadmapState" },
+      "description": "Per-user synced roadmap progress and open decision preferences."
+    },
+    "/users/{userId}/private/profile": {
+      "schema": { "$ref": "#/entities/UserPrivateProfile" },
+      "description": "Private PII profile strictly restricted to the owning user."
+    }
+  }
+}

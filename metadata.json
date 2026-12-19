@@ -1,0 +1,6 @@
+{
+  "name": "Motion Canvas Movie Studio",
+  "description": "Code-first local video production studio that turns episode YAML scripts into timed animations, karaoke captions, SFX mixes, and ready-to-upload exports.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

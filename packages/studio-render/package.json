@@ -1,0 +1,17 @@
+{
+  "name": "@studio/render",
+  "version": "0.1.0",
+  "description": "Headless Playwright + Chromium renderer streaming raw RGBA frames into FFmpeg with explicit encoder settings.",
+  "type": "module",
+  "bin": {
+    "studio-render": "./src/cli.ts"
+  },
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "test": "tsx --test src/ffmpeg.test.ts"
+  },
+  "peerDependencies": {
+    "playwright": "^1.48.0"
+  }
+}
